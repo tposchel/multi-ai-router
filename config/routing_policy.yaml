@@ -1,0 +1,22 @@
+policy_version: "2026-04"
+rules:
+  - id: complex_coding
+    priority: 10
+    conditions:
+      task_type: ["coding", "agentic"]
+    route_to: anthropic
+    model: claude-4.6-opus
+    rationale: "Best for complex coding and agentic workflows"
+  - id: research
+    priority: 20
+    conditions:
+      task_type: ["research"]
+    route_to: google
+    model: gemini-3.1-pro
+    rationale: "Strong research and long-context capabilities"
+  - id: default
+    priority: 999
+    conditions: {}
+    route_to: anthropic
+    model: claude-4.6-sonnet
+    rationale: "Balanced default model"
