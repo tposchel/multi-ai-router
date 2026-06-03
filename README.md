@@ -2,7 +2,7 @@
 
 **Deterministic, transparent, and production-ready multi-model LLM routing.**
 
-This repository implements a professional-grade routing framework designed for regulated environments (fintech, healthcare, enterprise). It was built as part of the thinking shared in ["The Aftermath of the 25-Day Model War"](https://www.linkedin.com/posts/timposchel).
+This repository implements a professional-grade routing framework designed for regulated environments (fintech, healthcare, enterprise). It was built as part of the thinking shared in ["The Aftermath of the 25-Day Model War"](https://www.linkedin.com/pulse/aftermath-25-day-model-war-tim-poschel-swpwe/).
 
 **Copyright © 2026 Timothy Poschel**  
 Fractional Chief Architect | AI Systems & Governance
