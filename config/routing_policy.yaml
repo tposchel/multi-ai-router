@@ -14,6 +14,14 @@ rules:
     route_to: google
     model: gemini-3.1-pro
     rationale: "Strong research and long-context capabilities"
+  - id: cost_optimized_research
+    priority: 15
+    conditions:
+      task_type: ["research"]
+      max_cost_usd: 0.35
+    route_to: google
+    model: gemini-3.1-pro
+    rationale: "Cost-effective research under $0.35 per task"
   - id: default
     priority: 999
     conditions: {}

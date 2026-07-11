@@ -14,4 +14,13 @@ class XAIProvider(AbstractProvider):
         text = resp.choices[0].message.content
         context.add_message("user", prompt)
         context.add_message("assistant", text)
-        return text, context
+
+        # Extract usage for FinOps
+        usage = {
+            "prompt_tokens": getattr(resp.usage, "prompt_tokens", 0),
+            "completion_tokens": getattr(resp.usage, "completion_tokens", 0),
+            "total_tokens": getattr(resp.usage, "total_tokens", 0),
+            "model": f"xai/{model}",
+            "cost_usd": litellm.completion_cost(completion_response=resp) if hasattr(litellm, 'completion_cost') else 0.0
+        }
+        return text, context, usage

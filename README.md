@@ -1,6 +1,6 @@
-# Multi-AI Router — April 2026
+# Multi-AI Router — April 2026 (FinOps Edition)
 
-**Deterministic, transparent, and production-ready multi-model LLM routing.**
+**Deterministic, transparent, and production-ready multi-model LLM routing with built-in FinOps and cost-aware policies.**
 
 This repository implements a professional-grade routing framework designed for regulated environments (fintech, healthcare, enterprise). It was built as part of the thinking shared in ["The Aftermath of the 25-Day Model War"](https://www.linkedin.com/pulse/aftermath-25-day-model-war-tim-poschel-swpwe/).
 
@@ -15,7 +15,7 @@ Most teams either:
 - Hardcode a single model, or
 - Use naive round-robin / cheapest-model logic.
 
-This router brings **deterministic policy-driven routing** with full auditability and explainability — exactly what regulated environments need.
+This router brings **deterministic policy-driven routing** with full auditability, explainability, **and cost control**.
 
 ---
 
@@ -32,7 +32,7 @@ flowchart TD
     F --> G
     G --> H[Provider Abstraction]
     H --> I[Anthropic / xAI / ...]
-    I --> J[Response + Audit Log]
+    I --> J[Response + Audit Log + FinOps]
     J --> K[SharedContext Updated]
 ```
 
@@ -40,13 +40,14 @@ flowchart TD
 
 | Component          | Responsibility                              | Key File                  |
 |--------------------|---------------------------------------------|---------------------------|
-| **Policy Engine**  | YAML-driven deterministic routing           | `config/routing_policy.yaml` |
+| **Policy Engine**  | YAML-driven deterministic routing (task + cost) | `config/routing_policy.yaml` |
 | **Task Detection** | Simple but effective heuristic classifier   | `router/core.py`          |
 | **Router Core**    | Orchestrates routing + confidence scoring   | `router/core.py`          |
 | **Provider Layer** | Clean abstraction over LiteLLM              | `router/providers/`       |
 | **Security**       | Prompt injection guard + PII (optional)     | `router/security/`        |
 | **Context**        | Portable conversation state                 | `router/context.py`       |
 | **Audit**          | JSONL decision logging                      | `router/audit/`           |
+| **FinOps**         | Real-time cost tracking & spend analytics   | `router/finops/`          |
 
 ---
 
@@ -59,7 +60,46 @@ flowchart TD
 - **Portable context** across providers
 - **Security guardrails** (prompt injection + optional PII)
 - **Audit logging** for compliance
+- **FinOps Integration** — automatic cost tracking (LiteLLM) + preloaded July 2026 benchmarks
+- **Cost-aware policies** — route based on `task_type` **and/or** `max_cost_usd`
 - **Clean provider abstraction** (easy to add new models)
+
+---
+
+## Cost-Aware Routing (New)
+
+Rules in `config/routing_policy.yaml` can now include cost conditions:
+
+```yaml
+rules:
+  - id: cost_optimized_research
+    priority: 15
+    conditions:
+      task_type: ["research"]
+      max_cost_usd: 0.35          # ← Cost-aware condition
+    route_to: google
+    model: gemini-3.1-pro
+    rationale: "Cost-effective research under $0.35 per task"
+```
+
+**How it works:**
+- The router compares the model's benchmark cost against `max_cost_usd`.
+- Rules that stay under the limit get a confidence boost.
+- Rules that exceed it are penalized.
+- This keeps routing fully deterministic while optimizing for cost.
+
+You can combine `task_type` and `max_cost_usd` freely.
+
+---
+
+## FinOps
+
+Every routing decision logs:
+- Actual token usage & cost (via LiteLLM)
+- Reference benchmark cost per task
+- Spend data is written to `finops/spend.jsonl`
+
+View live summaries in the Streamlit UI.
 
 ---
 
@@ -79,67 +119,37 @@ Then try queries like:
 - "Explain the difference between RAG and fine-tuning"
 - "Research the latest developments in..."
 
-The router will automatically detect the task type, choose the best model, and show you the full routing decision with confidence.
-
 ---
 
 ## Routing Transparency Example
 
-When you route a query, you get a full explanation:
-
 ```
-Detected Task Type: coding
-Matched Rule: complex_coding
-Priority: 10
-Selected Provider: anthropic
-Selected Model: claude-4.6-opus
-Rationale: Best for complex coding and agentic workflows
-Confidence: 92%
+Detected Task Type: research
+Matched Rule: cost_optimized_research
+Selected Provider: google
+Selected Model: gemini-3.1-pro
+Rationale: Cost-effective research under $0.35 per task
+Confidence: 89%
+Cost: $0.021 (ref benchmark: $0.29)
 ```
-
-This level of explainability is critical for regulated environments and for building trust with stakeholders.
 
 ---
 
 ## Configuration
 
-Routing behavior is controlled entirely through `config/routing_policy.yaml`. Example:
-
-```yaml
-rules:
-  - id: complex_coding
-    priority: 10
-    conditions:
-      task_type: ["coding", "agentic"]
-    route_to: anthropic
-    model: claude-4.6-opus
-    rationale: "Best for complex coding and agentic workflows"
-```
-
-You can easily add new rules, change priorities, or route to different providers/models without touching code.
+Routing behavior is controlled entirely through `config/routing_policy.yaml`.
 
 ---
 
 ## Security
 
-The router includes an optional security layer:
-
-- Prompt injection / jailbreak detection via `llm-guard`
-- PII redaction (disabled by default to avoid heavy dependencies)
-- Fail-open design (security issues never break routing)
-
-Security can be disabled or customized easily.
+The router includes an optional security layer (unchanged from previous versions).
 
 ---
 
 ## Use Cases
 
-This pattern is especially valuable in:
-
-- **Regulated industries** (fintech, healthcare, legal)
-- **Enterprise AI platforms** needing audit trails
-- **Multi-tenant systems** requiring cost/performance optimization
-- **Teams** that want to avoid vendor lock-in while maintaining governance
+Especially valuable in regulated industries, enterprise platforms, and any team that needs both performance **and** cost governance.
 
 ---
 
@@ -149,7 +159,6 @@ This pattern is especially valuable in:
 Fractional Chief Architect specializing in AI systems, governance, and regulated environments.
 
 - LinkedIn: [timposchel](https://www.linkedin.com/in/timposchel)
-- Focus: Building production-grade AI infrastructure that executives and regulators can trust.
 
 ---
 

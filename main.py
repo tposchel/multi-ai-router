@@ -16,7 +16,7 @@ async def main():
         q = input("You: ")
         if q.lower() in ["exit", "quit"]: break
         resp, _, rule, conf = await r.route(ctx, q)
-        print(f"[{rule.get('route_to')}] conf={conf:.2f}")
+        print(f"[{rule.get('route_to')}] conf={conf:.2f} (FinOps tracked)")
 
 if __name__ == "__main__":
     asyncio.run(main())

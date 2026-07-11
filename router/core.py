@@ -7,6 +7,7 @@ from .audit.log import AuditLogger
 from .security.guardrails import SecurityGuard
 from .security.redaction import PIIGuard
 from .context import SharedContext
+from .finops.cost_tracker import FinOpsTracker, MODEL_COST_REFERENCE
 
 
 class MultiAIRouter:
@@ -15,6 +16,7 @@ class MultiAIRouter:
             self.policy = yaml.safe_load(f)
         self.providers = {}
         self.audit = AuditLogger()
+        self.finops = FinOpsTracker()
 
         try:
             self.security = SecurityGuard()
@@ -32,7 +34,8 @@ class MultiAIRouter:
         prompt: str,
         task_type: str = "general",
         provider_override: Optional[str] = None
-    ):
+    ) -> Tuple[str, SharedContext, Dict, float]:
+        """Returns (response, updated_context, rule, confidence)"""
         if self.security:
             try:
                 await self.security.validate(prompt)
@@ -76,7 +79,16 @@ class MultiAIRouter:
         }
         context.routing_history.append(decision)
 
-        response, updated = await provider.complete(context, redacted, model=model)
+        # Route and track cost (FinOps)
+        response, updated, usage = await provider.complete(context, redacted, model=model)
+
+        spend_record = {
+            **decision,
+            **usage,
+            "prompt": prompt[:200] + "..." if len(prompt) > 200 else prompt,
+        }
+        self.finops.log_spend(spend_record)
+
         return response, updated, rule, confidence
 
     def _find_rule_with_confidence(self, task_type: str):
@@ -105,7 +117,18 @@ class MultiAIRouter:
             confidence += 0.12
         if rule.get("priority", 999) < 50:
             confidence += 0.06
-        return min(confidence, 0.97)
+
+        # Cost-aware policy support
+        if "max_cost_usd" in conditions:
+            model = rule.get("model", "")
+            estimated = MODEL_COST_REFERENCE.get(model, MODEL_COST_REFERENCE["default"])
+            max_cost = conditions["max_cost_usd"]
+            if estimated <= max_cost:
+                confidence += 0.10
+            else:
+                confidence -= 0.15
+
+        return min(max(confidence, 0.1), 0.97)
 
     def detect_task_type(self, query: str) -> str:
         q = query.lower()
